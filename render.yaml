@@ -1,0 +1,45 @@
+# Render Blueprint: one Docker web service; the MCP server runs inside it over stdio.
+# Needs a hosted Postgres with pgvector (Neon/Supabase free tier) initialised with scripts/init_db.sh,
+# and hosted model APIs (e.g. Groq for chat + speech-to-text, OpenAI or Gemini for embeddings).
+services:
+  - type: web
+    name: hr-it-helpdesk-agent
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: MCP_DATABASE_URL
+        sync: false
+      - key: MCP_TRANSPORT
+        value: stdio
+      - key: LLM_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: LLM_MODEL
+        value: llama-3.3-70b-versatile
+      - key: LLM_API_KEY
+        sync: false
+      - key: EMBED_BASE_URL
+        value: https://api.openai.com/v1
+      - key: EMBED_MODEL
+        value: text-embedding-3-small
+      - key: EMBED_API_KEY
+        sync: false
+      - key: EMBED_QUERY_PREFIX
+        value: ""
+      - key: EMBED_DOC_PREFIX
+        value: ""
+      - key: RAG_MIN_SCORE
+        value: "0.35"
+      - key: STT_PROVIDER
+        value: openai
+      - key: STT_BASE_URL
+        value: https://api.groq.com/openai/v1
+      - key: STT_MODEL
+        value: whisper-large-v3-turbo
+      - key: STT_API_KEY
+        sync: false
+      - key: TTS_PROVIDER
+        value: edge

@@ -1,0 +1,84 @@
+# Full stack:   docker compose --profile local up --build      (Postgres + MCP server + app + Ollama, no API keys)
+# Hosted LLM:   docker compose up --build                       (set LLM_*/EMBED_* in .env to OpenAI, Groq, ...)
+name: helpdesk-agent
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-helpdesk}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-helpdesk}
+      POSTGRES_DB: ${POSTGRES_DB:-helpdesk}
+      MCP_DB_USER: helpdesk_mcp
+      MCP_DB_PASSWORD: ${MCP_DB_PASSWORD:-mcp_readonly_pw}
+    volumes:
+      - ./db/init:/docker-entrypoint-initdb.d:ro
+      - pgdata:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-helpdesk} -d ${POSTGRES_DB:-helpdesk}"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  mcp-server:
+    build:
+      context: .
+      dockerfile: mcp_server/Dockerfile
+    environment:
+      MCP_DATABASE_URL: postgresql://helpdesk_mcp:${MCP_DB_PASSWORD:-mcp_readonly_pw}@db:5432/${POSTGRES_DB:-helpdesk}
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8001:8001"
+
+  app:
+    build: .
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-helpdesk}:${POSTGRES_PASSWORD:-helpdesk}@db:5432/${POSTGRES_DB:-helpdesk}
+      MCP_TRANSPORT: streamable_http
+      MCP_URL: http://mcp-server:8001/mcp
+      # localhost model URLs from .env (local Ollama) are rewritten to the ollama service; hosted URLs are untouched
+      LOCAL_LLM_HOST: ollama
+    depends_on:
+      db:
+        condition: service_healthy
+      mcp-server:
+        condition: service_started
+    ports:
+      - "8000:8000"
+    restart: unless-stopped
+
+  # ---- Optional local models (no API keys): docker compose --profile local up ----
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["local"]
+    volumes:
+      - ollama:/root/.ollama
+    ports:
+      - "11434:11434"
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  ollama-pull:
+    image: ollama/ollama:latest
+    profiles: ["local"]
+    environment:
+      OLLAMA_HOST: ollama:11434
+    entrypoint: ["sh", "-c", "ollama pull ${LLM_MODEL:-qwen2.5:7b} && ollama pull ${EMBED_MODEL:-nomic-embed-text}"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
+
+volumes:
+  pgdata:
+  ollama:
