@@ -104,7 +104,7 @@ The vector column resizes itself to the embedding model's dimension on ingest. T
 
 ### Windows
 
-Install Docker Desktop (WSL 2 backend), then run the same commands in PowerShell, using `copy .env.example .env` instead of `cp`. The repo's `.gitattributes` keeps shell scripts in Unix line endings so they run inside the containers.
+Install Docker Desktop (WSL 2 backend) and start it. Then either double-click `run.bat` (it creates `.env`, starts everything, waits until the app is ready and opens the browser; `stop.bat` stops it), or run the same commands in PowerShell, using `copy .env.example .env` instead of `cp`. The repo's `.gitattributes` keeps shell scripts in Unix line endings so they run inside the containers.
 
 ## Running without Docker
 
