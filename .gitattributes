@@ -1,0 +1,4 @@
+# Keep Unix line endings so shell scripts run inside Linux containers when cloned on Windows
+*.sh text eol=lf
+*.sql text eol=lf
+Dockerfile text eol=lf

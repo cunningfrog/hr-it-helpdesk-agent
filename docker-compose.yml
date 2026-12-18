@@ -73,7 +73,8 @@ services:
     profiles: ["local"]
     environment:
       OLLAMA_HOST: ollama:11434
-    entrypoint: ["sh", "-c", "ollama pull ${LLM_MODEL:-qwen2.5:7b} && ollama pull ${EMBED_MODEL:-nomic-embed-text}"]
+    # Set OLLAMA_PULL_MODELS=nomic-embed-text in .env when the chat model is hosted (e.g. Groq) and only embeddings run locally.
+    entrypoint: ["sh", "-c", "for m in ${OLLAMA_PULL_MODELS:-qwen2.5:7b nomic-embed-text}; do ollama pull $$m || exit 1; done"]
     depends_on:
       ollama:
         condition: service_healthy

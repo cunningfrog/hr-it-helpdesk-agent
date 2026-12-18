@@ -70,13 +70,28 @@ For voice in server mode, add a free Groq key as `STT_API_KEY` in `.env` (Whispe
 
 ### Using a hosted LLM instead (faster)
 
-Set the provider in `.env` and run without the `local` profile:
+**Groq for chat, local embeddings.** Only the small embedding model (about 270 MB) runs in Docker, and answers come back in seconds. Put this in `.env`:
 
 ```bash
-# Groq (free tier) for chat + speech-to-text; embeddings via OpenAI
 LLM_BASE_URL=https://api.groq.com/openai/v1
 LLM_API_KEY=gsk_...
-LLM_MODEL=llama-3.3-70b-versatile
+LLM_MODEL=openai/gpt-oss-120b
+GUARD_LLM_MODEL=openai/gpt-oss-20b     # classifier on a second model spreads the per-model rate limit
+EMBED_BASE_URL=http://localhost:11434/v1
+EMBED_API_KEY=ollama
+OLLAMA_PULL_MODELS=nomic-embed-text
+STT_API_KEY=gsk_...                     # same key, for voice
+```
+
+```bash
+docker compose --profile local up --build
+```
+
+Groq's free limits are small (about 8K tokens a minute per model), so leave a few seconds between questions; the client retries automatically on rate limits.
+
+**Fully hosted (OpenAI embeddings).** Drop the `local` profile and set:
+
+```bash
 EMBED_BASE_URL=https://api.openai.com/v1
 EMBED_API_KEY=sk-...
 EMBED_MODEL=text-embedding-3-small
@@ -85,11 +100,11 @@ EMBED_DOC_PREFIX=
 RAG_MIN_SCORE=0.35        # the "not found" cut-off depends on the embedding model; 0.66 is tuned for nomic-embed-text
 ```
 
-```bash
-docker compose up --build
-```
-
 The vector column resizes itself to the embedding model's dimension on ingest. The test answers below were produced with the local models; with a hosted embedding model, check the similarity scores that `/api/chat` returns under `sources` and adjust `RAG_MIN_SCORE` if out-of-scope questions still pull in passages.
+
+### Windows
+
+Install Docker Desktop (WSL 2 backend), then run the same commands in PowerShell, using `copy .env.example .env` instead of `cp`. The repo's `.gitattributes` keeps shell scripts in Unix line endings so they run inside the containers.
 
 ## Running without Docker
 

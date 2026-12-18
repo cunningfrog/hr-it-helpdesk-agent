@@ -20,7 +20,7 @@ def get_chat_model(model: str | None = None) -> ChatOpenAI:
         api_key=s.llm_api_key,
         temperature=s.llm_temperature,
         timeout=s.llm_timeout_s,
-        max_retries=2,
+        max_retries=6,  # also waits out 429 rate limits (honours retry-after) on free tiers
     )
 
 
